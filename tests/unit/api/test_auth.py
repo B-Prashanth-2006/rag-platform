@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from rag.config import Settings
-from rag.main import create_app
 
 
-def test_health_check_is_public_without_api_key() -> None:
+def test_health_check_is_public_without_api_key(app_factory: Callable[..., FastAPI]) -> None:
     settings = Settings(api_keys=["secret-key-1"])
-    app = create_app(settings)
+    app = app_factory(settings)
     client = TestClient(app)
 
     response = client.get("/health")
@@ -18,9 +20,9 @@ def test_health_check_is_public_without_api_key() -> None:
     assert response.json()["status"] == "ok"
 
 
-def test_missing_api_key_returns_401() -> None:
+def test_missing_api_key_returns_401(app_factory: Callable[..., FastAPI]) -> None:
     settings = Settings(api_keys=["secret-key-1"])
-    app = create_app(settings)
+    app = app_factory(settings)
     client = TestClient(app)
 
     response = client.get("/v1/documents")
@@ -32,9 +34,9 @@ def test_missing_api_key_returns_401() -> None:
     assert response.headers.get("X-Request-ID") == data["error"]["request_id"]
 
 
-def test_invalid_api_key_returns_401() -> None:
+def test_invalid_api_key_returns_401(app_factory: Callable[..., FastAPI]) -> None:
     settings = Settings(api_keys=["secret-key-1"])
-    app = create_app(settings)
+    app = app_factory(settings)
     client = TestClient(app)
 
     response = client.get("/v1/documents", headers={"X-API-Key": "wrong-key"})
@@ -45,9 +47,9 @@ def test_invalid_api_key_returns_401() -> None:
     assert "request_id" in data["error"]
 
 
-def test_valid_api_key_allows_access() -> None:
+def test_valid_api_key_allows_access(app_factory: Callable[..., FastAPI]) -> None:
     settings = Settings(api_keys=["secret-key-1", "secret-key-2"])
-    app = create_app(settings)
+    app = app_factory(settings)
     client = TestClient(app)
 
     response = client.get("/v1/documents", headers={"X-API-Key": "secret-key-2"})

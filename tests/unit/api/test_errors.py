@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 
-from fastapi import APIRouter
+from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
 
 from rag.config import Settings
@@ -16,12 +17,11 @@ from rag.domain.errors import (
     LLMUnavailableError,
     UnsupportedFileTypeError,
 )
-from rag.main import create_app
 
 
-def test_error_envelope_for_not_found() -> None:
+def test_error_envelope_for_not_found(app_factory: Callable[..., FastAPI]) -> None:
     settings = Settings(api_keys=["test-key"])
-    app = create_app(settings)
+    app = app_factory(settings)
     client = TestClient(app)
 
     missing_id = uuid.uuid4()
@@ -34,9 +34,9 @@ def test_error_envelope_for_not_found() -> None:
     assert len(data["error"]["request_id"]) > 0
 
 
-def test_error_envelope_for_validation_error() -> None:
+def test_error_envelope_for_validation_error(app_factory: Callable[..., FastAPI]) -> None:
     settings = Settings(api_keys=["test-key"])
-    app = create_app(settings)
+    app = app_factory(settings)
     client = TestClient(app)
 
     # Invalid query parameter type
@@ -48,9 +48,9 @@ def test_error_envelope_for_validation_error() -> None:
     assert "request_id" in data["error"]
 
 
-def test_error_envelope_for_domain_exceptions() -> None:
+def test_error_envelope_for_domain_exceptions(app_factory: Callable[..., FastAPI]) -> None:
     settings = Settings(api_keys=["test-key"])
-    app = create_app(settings)
+    app = app_factory(settings)
 
     # Create dummy routes to test exception handling for domain exceptions
     dummy_router = APIRouter(prefix="/v1/test-errors")
@@ -98,14 +98,13 @@ def test_error_envelope_for_domain_exceptions() -> None:
     assert res_415.json()["error"]["code"] == "unsupported_file_type"
 
     # 404
-    res_404 = client.get("/v1/test-errors/doc-not-found", headers=headers)
-    assert res_404.status_code == 404
-    assert res_404.json()["error"]["code"] == "not_found"
+    res_404_doc = client.get("/v1/test-errors/doc-not-found", headers=headers)
+    assert res_404_doc.status_code == 404
+    assert res_404_doc.json()["error"]["code"] == "not_found"
 
-    # 404 job
-    res_job_404 = client.get("/v1/test-errors/job-not-found", headers=headers)
-    assert res_job_404.status_code == 404
-    assert res_job_404.json()["error"]["code"] == "not_found"
+    res_404_job = client.get("/v1/test-errors/job-not-found", headers=headers)
+    assert res_404_job.status_code == 404
+    assert res_404_job.json()["error"]["code"] == "not_found"
 
     # 503
     res_503 = client.get("/v1/test-errors/llm-unavailable", headers=headers)

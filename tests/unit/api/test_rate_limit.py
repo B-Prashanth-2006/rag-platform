@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from rag.config import Settings
-from rag.main import create_app
 
 
-def test_rate_limit_allows_under_threshold() -> None:
+def test_rate_limit_allows_under_threshold(app_factory: Callable[..., FastAPI]) -> None:
     settings = Settings(api_keys=["test-key"], rate_limit_per_minute=5)
-    app = create_app(settings)
+    app = app_factory(settings)
     client = TestClient(app)
 
     headers = {"X-API-Key": "test-key"}
@@ -19,9 +21,11 @@ def test_rate_limit_allows_under_threshold() -> None:
         assert response.status_code != 429
 
 
-def test_rate_limit_blocks_above_threshold_with_retry_after() -> None:
+def test_rate_limit_blocks_above_threshold_with_retry_after(
+    app_factory: Callable[..., FastAPI],
+) -> None:
     settings = Settings(api_keys=["test-key"], rate_limit_per_minute=3)
-    app = create_app(settings)
+    app = app_factory(settings)
     client = TestClient(app)
 
     headers = {"X-API-Key": "test-key"}
@@ -41,9 +45,9 @@ def test_rate_limit_blocks_above_threshold_with_retry_after() -> None:
     assert "request_id" in data["error"]
 
 
-def test_rate_limit_separate_per_api_key() -> None:
+def test_rate_limit_separate_per_api_key(app_factory: Callable[..., FastAPI]) -> None:
     settings = Settings(api_keys=["key-a", "key-b"], rate_limit_per_minute=2)
-    app = create_app(settings)
+    app = app_factory(settings)
     client = TestClient(app)
 
     # Exhaust key-a
