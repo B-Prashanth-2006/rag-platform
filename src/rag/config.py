@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/rag"
     api_key: str = "dev-secret-key"
+    api_keys: list[str] = ["dev-secret-key"]
+    rate_limit_per_minute: int = 60
+    cors_origins: list[str] = ["*"]
+    upload_dir: str = "data/uploads"
     # Database connection-pool tuning
     db_pool_size: int = 5
     db_max_overflow: int = 10
