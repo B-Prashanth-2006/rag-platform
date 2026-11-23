@@ -7,6 +7,7 @@ from typing import Annotated, Any, cast
 
 from fastapi import Depends, Request
 
+from rag.api.deleter import DocumentDeleter
 from rag.api.indexer import PipelineIndexer
 from rag.chunking.tokenizer import HuggingFaceTokenCounter
 from rag.config import Settings, get_settings
@@ -148,6 +149,22 @@ def get_ingestion_service(
 ) -> IngestionService:
     """Provide request-scoped IngestionService."""
     return IngestionService(doc_repo=doc_repo, job_repo=job_repo, registry=registry)
+
+
+def get_document_deleter(
+    request: Request,
+    doc_repo: Annotated[DocumentRepository, Depends(get_document_repo)],
+    vector_store: Annotated[VectorStore, Depends(get_vector_store)],
+    sparse_index: Annotated[SparseIndex, Depends(get_sparse_index)],
+) -> DocumentDeleter:
+    """Provide DocumentDeleter for deleting documents and their artifacts."""
+    settings = get_app_settings(request)
+    return DocumentDeleter(
+        doc_repo=doc_repo,
+        vector_store=vector_store,
+        sparse_index=sparse_index,
+        upload_dir=settings.upload_dir,
+    )
 
 
 def get_pipeline_indexer(

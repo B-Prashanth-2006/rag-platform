@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -18,15 +17,15 @@ from fastapi import (
     status,
 )
 
+from rag.api.deleter import DocumentDeleter
 from rag.api.deps import (
     get_app_settings,
     get_document_counter,
+    get_document_deleter,
     get_document_repo,
     get_extractor_registry,
     get_job_repo,
     get_pipeline_indexer,
-    get_sparse_index,
-    get_vector_store,
 )
 from rag.api.indexer import PipelineIndexer
 from rag.api.rate_limit import check_rate_limit
@@ -38,16 +37,8 @@ from rag.api.schemas import (
 from rag.config import Settings
 from rag.db.repositories.document_counter import DocumentCounter
 from rag.domain.entities import Document, DocumentStatus, IngestionJob, JobStatus
-from rag.domain.errors import (
-    DocumentNotFoundError,
-    FileTooLargeError,
-)
-from rag.domain.interfaces import (
-    DocumentRepository,
-    JobRepository,
-    SparseIndex,
-    VectorStore,
-)
+from rag.domain.errors import FileTooLargeError
+from rag.domain.interfaces import DocumentRepository, JobRepository
 from rag.ingestion.cleaning import compute_content_hash
 from rag.ingestion.registry import ExtractorRegistry
 
@@ -186,21 +177,6 @@ def list_documents(
 )
 def delete_document(
     document_id: uuid.UUID,
-    doc_repo: Annotated[DocumentRepository, Depends(get_document_repo)],
-    vector_store: Annotated[VectorStore, Depends(get_vector_store)],
-    sparse_index: Annotated[SparseIndex, Depends(get_sparse_index)],
-    settings: Annotated[Settings, Depends(get_app_settings)],
+    deleter: Annotated[DocumentDeleter, Depends(get_document_deleter)],
 ) -> None:
-    doc = doc_repo.get(document_id)
-    if doc is None:
-        raise DocumentNotFoundError(document_id)
-
-    vector_store.delete_document(document_id)
-    sparse_index.delete_document(document_id)
-
-    upload_dir = Path(settings.upload_dir)
-    for p in upload_dir.glob(f"{document_id}_*"):
-        with contextlib.suppress(OSError):
-            p.unlink()
-
-    doc_repo.delete(document_id)
+    deleter.delete(document_id)

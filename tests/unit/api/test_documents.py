@@ -10,9 +10,11 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
+from rag.api.deleter import DocumentDeleter
 from rag.api.deps import (
     get_chunk_repo,
     get_document_counter,
+    get_document_deleter,
     get_document_repo,
     get_job_repo,
     get_pipeline_indexer,
@@ -153,6 +155,13 @@ def _setup_test_app(tmp_path: Path) -> dict[str, Any]:
         sparse_index=sparse_index,
     )
 
+    deleter = DocumentDeleter(
+        doc_repo=doc_repo,
+        vector_store=vector_store,
+        sparse_index=sparse_index,
+        upload_dir=settings.upload_dir,
+    )
+
     app.dependency_overrides[get_document_repo] = lambda: doc_repo
     app.dependency_overrides[get_job_repo] = lambda: job_repo
     app.dependency_overrides[get_chunk_repo] = lambda: chunk_repo
@@ -160,6 +169,7 @@ def _setup_test_app(tmp_path: Path) -> dict[str, Any]:
     app.dependency_overrides[get_vector_store] = lambda: vector_store
     app.dependency_overrides[get_sparse_index] = lambda: sparse_index
     app.dependency_overrides[get_pipeline_indexer] = lambda: indexer
+    app.dependency_overrides[get_document_deleter] = lambda: deleter
 
     return {
         "app": app,
@@ -170,6 +180,7 @@ def _setup_test_app(tmp_path: Path) -> dict[str, Any]:
         "doc_counter": doc_counter,
         "vector_store": vector_store,
         "sparse_index": sparse_index,
+        "deleter": deleter,
         "settings": settings,
     }
 

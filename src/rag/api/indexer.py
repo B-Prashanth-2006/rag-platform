@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import uuid
 from datetime import UTC, datetime
@@ -102,5 +103,11 @@ class PipelineIndexer:
         except Exception as exc:
             finished_at = datetime.now(tz=UTC)
             logger.exception("Pipeline indexing failed for document %s: %s", document_id, exc)
+            with contextlib.suppress(Exception):
+                self.vector_store.delete_document(document_id)
+            with contextlib.suppress(Exception):
+                self.sparse_index.delete_document(document_id)
+            with contextlib.suppress(Exception):
+                self.chunk_repo.delete_by_document(document_id)
             self.job_repo.mark_failed(job_id, error=str(exc), finished_at=finished_at)
             self.doc_repo.update_status(document_id, DocumentStatus.FAILED)
