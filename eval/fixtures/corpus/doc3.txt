@@ -1,0 +1,1 @@
+Reciprocal Rank Fusion merges rankings from dense and sparse retrievers without score normalization. Hybrid search combines semantic similarity with lexical precision.

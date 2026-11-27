@@ -1,0 +1,1 @@
+BM25 ranking utilizes term frequency and inverse document frequency to score keyword matches. Sparse retrieval excels at exact keyword lookup and domain-specific terminology.

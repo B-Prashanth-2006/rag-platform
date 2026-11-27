@@ -1,0 +1,138 @@
+{
+  "report_header": {
+    "seed": 42,
+    "embedder_model": "fake-model",
+    "embedder_version": "1.0",
+    "reranker_model": "none",
+    "chunker_strategy": "structure",
+    "chunk_size": 512,
+    "chunk_overlap": 50,
+    "retrieval_mode": "hybrid",
+    "k": 10,
+    "python_version": "3.11.18",
+    "platform": "macOS-27.2-arm64-arm-64bit"
+  },
+  "created_at": "2026-11-27T03:41:56.956893+00:00",
+  "config": {
+    "retrieval_mode": "hybrid",
+    "use_reranker": false,
+    "reranker_model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    "chunker_strategy": "structure",
+    "chunk_size": 512,
+    "chunk_overlap": 50,
+    "k": 10,
+    "seed": 42,
+    "embedder_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "rerank_candidates": 20,
+    "candidate_k": 50,
+    "fusion_k": 20,
+    "rrf_k": 60,
+    "min_score_dense": 0.5,
+    "min_score_reranked": 0.5
+  },
+  "num_samples": 4,
+  "num_answerable": 3,
+  "num_unanswerable": 1,
+  "retrieval_metrics": {
+    "recall_at_k": {
+      "5": 1.0,
+      "10": 1.0
+    },
+    "precision_at_k": {
+      "5": 0.20000000000000004,
+      "10": 0.10000000000000002
+    },
+    "hit_rate_at_k": {
+      "5": 1.0,
+      "10": 1.0
+    },
+    "mrr": 1.0,
+    "ndcg_at_k": {
+      "5": 1.0,
+      "10": 1.0
+    }
+  },
+  "generation_metrics": {
+    "citation_accuracy": 1.0,
+    "citation_coverage": 1.0,
+    "refusal_accuracy": 0.75,
+    "faithfulness": null,
+    "answer_relevance": null
+  },
+  "latencies_ms": {
+    "total": {
+      "p50": 0.2933544997176796,
+      "p95": 3.9884893495127454,
+      "mean": 1.3691877495602967
+    },
+    "retrieval": {
+      "p50": 0.14722950027135084,
+      "p95": 2.9827960499460437,
+      "mean": 0.6644688750157002
+    }
+  },
+  "sample_details": [
+    {
+      "id": "q1",
+      "question": "What indexing structures does fast vector search rely on?",
+      "answerable": true,
+      "refused": false,
+      "top_score": 0.03278688524590164,
+      "retrieved_keys": [
+        "doc1.txt:1:9d784f5c95e39c5c",
+        "doc3.txt:1:ef9151a4f4337e61",
+        "doc2.txt:1:1a6464e864d27e7f"
+      ],
+      "relevant_keys": [
+        "doc1.txt:1:9d784f5c95e39c5c"
+      ],
+      "latency_ms": 4.6368329994948
+    },
+    {
+      "id": "q2",
+      "question": "How does BM25 score keyword matches?",
+      "answerable": true,
+      "refused": false,
+      "top_score": 0.03278688524590164,
+      "retrieved_keys": [
+        "doc2.txt:1:1a6464e864d27e7f",
+        "doc3.txt:1:ef9151a4f4337e61",
+        "doc1.txt:1:9d784f5c95e39c5c"
+      ],
+      "relevant_keys": [
+        "doc2.txt:1:1a6464e864d27e7f"
+      ],
+      "latency_ms": 0.3145419996144483
+    },
+    {
+      "id": "q3",
+      "question": "What does Reciprocal Rank Fusion merge?",
+      "answerable": true,
+      "refused": false,
+      "top_score": 0.032266458495966696,
+      "retrieved_keys": [
+        "doc3.txt:1:ef9151a4f4337e61",
+        "doc1.txt:1:9d784f5c95e39c5c",
+        "doc2.txt:1:1a6464e864d27e7f"
+      ],
+      "relevant_keys": [
+        "doc3.txt:1:ef9151a4f4337e61"
+      ],
+      "latency_ms": 0.27216699982091086
+    },
+    {
+      "id": "q4",
+      "question": "What is the critical temperature of superconducting lead?",
+      "answerable": false,
+      "refused": false,
+      "top_score": 0.01639344262295082,
+      "retrieved_keys": [
+        "doc2.txt:1:1a6464e864d27e7f",
+        "doc3.txt:1:ef9151a4f4337e61",
+        "doc1.txt:1:9d784f5c95e39c5c"
+      ],
+      "relevant_keys": [],
+      "latency_ms": 0.2532089993110276
+    }
+  ]
+}

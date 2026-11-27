@@ -1,4 +1,4 @@
-.PHONY: install lint format typecheck test up down migrate migrate-down migrate-history
+.PHONY: install lint format typecheck test up down migrate migrate-down migrate-history eval eval-ablation eval-calibrate
 
 install:
 	uv sync --all-groups
@@ -33,3 +33,14 @@ migrate-down:
 
 migrate-history:
 	uv run alembic history --verbose
+
+# ── Evaluation helpers ─────────────────────────────────────────────────────────
+
+eval:
+	uv run python scripts/run_eval.py
+
+eval-ablation:
+	uv run python scripts/run_ablation.py
+
+eval-calibrate:
+	uv run python scripts/calibrate_thresholds.py

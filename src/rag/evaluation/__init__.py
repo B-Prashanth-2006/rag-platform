@@ -3,6 +3,13 @@
 from __future__ import annotations
 
 from rag.domain.entities import EvalSample, GenerationMetrics, RetrievalMetrics
+from rag.evaluation.ablation import (
+    AblationResult,
+    AblationRow,
+    generate_default_ablation_grid,
+    run_ablation_grid,
+)
+from rag.evaluation.calibration import CalibrationResult, calibrate_thresholds
 from rag.evaluation.dataset import (
     load_eval_dataset,
     save_eval_dataset,
@@ -22,14 +29,23 @@ from rag.evaluation.metrics import (
     single_refusal_accuracy,
     sort_retrieved_by_score,
 )
+from rag.evaluation.runner import EvaluationConfig, EvaluationResult, EvaluationRunner
 
 __all__ = [
+    "AblationResult",
+    "AblationRow",
+    "CalibrationResult",
     "EvalSample",
+    "EvaluationConfig",
+    "EvaluationResult",
+    "EvaluationRunner",
     "GenerationMetrics",
     "RetrievalMetrics",
+    "calibrate_thresholds",
     "chunk_to_key",
     "citation_accuracy",
     "citation_coverage",
+    "generate_default_ablation_grid",
     "hit_rate_at_k",
     "load_eval_dataset",
     "make_chunk_key",
@@ -39,6 +55,7 @@ __all__ = [
     "recall_at_k",
     "reciprocal_rank",
     "refusal_accuracy",
+    "run_ablation_grid",
     "save_eval_dataset",
     "single_refusal_accuracy",
     "sort_retrieved_by_score",

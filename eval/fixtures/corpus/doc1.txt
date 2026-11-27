@@ -1,0 +1,1 @@
+Fast vector search relies on indexing structures like FAISS Flat and HNSW graphs. Inner product similarity search scales well for normalized dense embeddings.
