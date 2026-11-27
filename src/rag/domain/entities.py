@@ -265,3 +265,37 @@ class AnswerEvent:
 
     kind: Literal["token", "citations", "done", "error"]
     payload: str | list[Citation] | None = None
+
+
+@dataclass
+class EvalSample:
+    """A question item in an evaluation dataset."""
+
+    id: str
+    question: str
+    reference_answer: str
+    relevant_chunk_keys: list[str]
+    document: str
+    answerable: bool
+
+
+@dataclass
+class RetrievalMetrics:
+    """Aggregate retrieval quality metrics."""
+
+    recall_at_k: dict[int, float]
+    precision_at_k: dict[int, float]
+    hit_rate_at_k: dict[int, float]
+    mrr: float
+    ndcg_at_k: dict[int, float]
+
+
+@dataclass
+class GenerationMetrics:
+    """Aggregate generation quality metrics."""
+
+    citation_accuracy: float
+    citation_coverage: float
+    refusal_accuracy: float
+    faithfulness: float | None = None
+    answer_relevance: float | None = None
