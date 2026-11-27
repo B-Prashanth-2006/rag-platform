@@ -1,4 +1,4 @@
-.PHONY: install lint format typecheck test up down migrate migrate-down migrate-history eval eval-ablation eval-calibrate
+.PHONY: install lint format typecheck test up down migrate migrate-down migrate-history eval eval-ablation eval-calibrate eval-check build-eval-dataset
 
 install:
 	uv sync --all-groups
@@ -44,3 +44,22 @@ eval-ablation:
 
 eval-calibrate:
 	uv run python scripts/calibrate_thresholds.py
+
+# Regression gate: compare current run against eval/baseline.json.
+# Tolerance is configurable: make eval-check TOLERANCE=0.05
+TOLERANCE ?= 0.03
+eval-check:
+	uv run python scripts/eval_check.py \
+		--corpus eval/fixtures/corpus \
+		--dataset eval/datasets/sample.jsonl \
+		--baseline eval/baseline.json \
+		--tolerance $(TOLERANCE)
+
+# Generate an unverified candidate dataset (requires --fake-llm for CI / no LLM).
+# Example: make build-eval-dataset FAKE_LLM=--fake-llm
+FAKE_LLM ?=
+build-eval-dataset:
+	uv run python scripts/build_eval_dataset.py \
+		--corpus eval/fixtures/corpus \
+		--output eval/datasets/fixture_unverified.jsonl \
+		$(FAKE_LLM)

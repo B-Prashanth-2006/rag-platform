@@ -17,6 +17,9 @@ data/uploads/*
 data/indexes/*
 !data/uploads/.gitkeep
 !data/indexes/.gitkeep
+eval/reports/*
+!eval/reports/.gitkeep
+eval/corpus/
 *.faiss
 *.index
 *.sqlite3

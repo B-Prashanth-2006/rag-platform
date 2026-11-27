@@ -15,6 +15,7 @@ from rag.evaluation.dataset import (
     save_eval_dataset,
     validate_eval_dataset,
 )
+from rag.evaluation.gate import BaselineMetrics, check_regression, load_baseline, save_baseline
 from rag.evaluation.key import chunk_to_key, make_chunk_key
 from rag.evaluation.metrics import (
     citation_accuracy,
@@ -34,6 +35,7 @@ from rag.evaluation.runner import EvaluationConfig, EvaluationResult, Evaluation
 __all__ = [
     "AblationResult",
     "AblationRow",
+    "BaselineMetrics",
     "CalibrationResult",
     "EvalSample",
     "EvaluationConfig",
@@ -42,12 +44,14 @@ __all__ = [
     "GenerationMetrics",
     "RetrievalMetrics",
     "calibrate_thresholds",
+    "check_regression",
     "chunk_to_key",
     "citation_accuracy",
     "citation_coverage",
     "generate_default_ablation_grid",
     "hit_rate_at_k",
     "load_eval_dataset",
+    "load_baseline",
     "make_chunk_key",
     "mean_reciprocal_rank",
     "ndcg_at_k",
@@ -57,6 +61,7 @@ __all__ = [
     "refusal_accuracy",
     "run_ablation_grid",
     "save_eval_dataset",
+    "save_baseline",
     "single_refusal_accuracy",
     "sort_retrieved_by_score",
     "validate_eval_dataset",
