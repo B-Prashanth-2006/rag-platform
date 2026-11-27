@@ -13,7 +13,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from rag.api.errors import register_error_handlers
 from rag.api.rate_limit import RateLimiter
 from rag.api.routes.documents import router as documents_router
+from rag.api.routes.feedback import router as feedback_router
 from rag.api.routes.jobs import router as jobs_router
+from rag.api.routes.query import router as query_router
 from rag.chunking.factory import ChunkerFactory
 from rag.config import Settings, get_settings
 from rag.embeddings.factory import EmbedderFactory
@@ -113,6 +115,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     v1_router = APIRouter(prefix="/v1")
     v1_router.include_router(documents_router)
     v1_router.include_router(jobs_router)
+    v1_router.include_router(query_router)
+    v1_router.include_router(feedback_router)
     app.include_router(v1_router)
 
     return app
