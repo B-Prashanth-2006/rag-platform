@@ -71,6 +71,10 @@ class Settings(BaseSettings):
     min_score_reranked: float = 0.5
     min_score_dense: float = 0.0
     generation_refusal_text: str = "I could not find this in the provided documents."
+    # Observability and response cache settings
+    metrics_public: bool = False
+    cache_ttl_s: float = 300.0
+    cache_max_entries: int = 256
 
 
 @lru_cache

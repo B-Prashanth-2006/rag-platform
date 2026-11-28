@@ -7,9 +7,10 @@ from contextlib import asynccontextmanager, suppress
 from importlib import metadata
 from pathlib import Path
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, Header, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from rag.api.auth import verify_api_key
 from rag.api.errors import register_error_handlers
 from rag.api.rate_limit import RateLimiter
 from rag.api.routes.documents import router as documents_router
@@ -21,7 +22,9 @@ from rag.config import Settings, get_settings
 from rag.embeddings.factory import EmbedderFactory
 from rag.generation.factory import LLMFactory
 from rag.ingestion.registry import ExtractorRegistry
+from rag.observability.cache import ResponseCache
 from rag.observability.logging import RequestIdMiddleware, setup_logging
+from rag.observability.metrics import METRICS_CONTENT_TYPE, Metrics, MetricsMiddleware
 from rag.retrieval.bm25 import Bm25Index
 from rag.retrieval.reranker import CrossEncoderReranker
 from rag.vectorstore.factory import VectorStoreFactory
@@ -86,6 +89,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.state.settings = settings
     app.state.rate_limiter = RateLimiter(requests_per_minute=settings.rate_limit_per_minute)
+    app.state.metrics = Metrics()
+    app.state.response_cache = ResponseCache(
+        max_entries=settings.cache_max_entries,
+        ttl_seconds=settings.cache_ttl_s,
+    )
 
     # CORS middleware from Settings
     app.add_middleware(
@@ -95,6 +103,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    # Metrics middleware (inside RequestIdMiddleware)
+    app.add_middleware(MetricsMiddleware)
 
     # Request ID and tracing middleware
     app.add_middleware(RequestIdMiddleware)
@@ -110,6 +121,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "status": "ok",
             "version": get_app_version(),
         }
+
+    # Prometheus metrics endpoint
+    @app.get("/metrics", tags=["system"])
+    def prometheus_metrics(
+        request: Request,
+        x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+    ) -> Response:
+        """Expose Prometheus metrics in text exposition format."""
+        app_settings: Settings = getattr(request.app.state, "settings", None) or get_settings()
+        if not app_settings.metrics_public:
+            verify_api_key(request, x_api_key=x_api_key)
+        metrics: Metrics = request.app.state.metrics
+        return Response(content=metrics.render(), media_type=METRICS_CONTENT_TYPE)
 
     # API v1 routers
     v1_router = APIRouter(prefix="/v1")

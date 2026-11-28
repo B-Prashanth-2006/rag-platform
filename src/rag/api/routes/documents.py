@@ -26,6 +26,7 @@ from rag.api.deps import (
     get_extractor_registry,
     get_job_repo,
     get_pipeline_indexer,
+    get_response_cache,
 )
 from rag.api.indexer import PipelineIndexer
 from rag.api.rate_limit import check_rate_limit
@@ -41,6 +42,7 @@ from rag.domain.errors import FileTooLargeError
 from rag.domain.interfaces import DocumentRepository, JobRepository
 from rag.ingestion.cleaning import compute_content_hash
 from rag.ingestion.registry import ExtractorRegistry
+from rag.observability.cache import ResponseCache
 
 router = APIRouter(
     prefix="/documents",
@@ -64,6 +66,7 @@ async def upload_document(
     indexer: Annotated[PipelineIndexer, Depends(get_pipeline_indexer)],
     registry: Annotated[ExtractorRegistry, Depends(get_extractor_registry)],
     settings: Annotated[Settings, Depends(get_app_settings)],
+    response_cache: Annotated[ResponseCache | None, Depends(get_response_cache)],
 ) -> DocumentUploadResponse:
     filename = file.filename or "unknown"
     registry.get(filename)
@@ -118,6 +121,9 @@ async def upload_document(
     file_path.write_bytes(data)
 
     # Enqueue background task
+    if response_cache is not None:
+        response_cache.bump_index_version()
+
     background_tasks.add_task(
         indexer.index_document,
         document_id=doc_id,

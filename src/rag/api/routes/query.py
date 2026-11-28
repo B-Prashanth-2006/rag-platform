@@ -13,7 +13,12 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 
-from rag.api.deps import get_generation_service, get_query_log_repo
+from rag.api.deps import (
+    get_generation_service,
+    get_metrics,
+    get_query_log_repo,
+    get_response_cache,
+)
 from rag.api.rate_limit import check_rate_limit
 from rag.api.schemas import (
     CitationResponse,
@@ -21,9 +26,11 @@ from rag.api.schemas import (
     QueryResponse,
     StageTraceResponse,
 )
-from rag.domain.entities import Citation, QueryLog, RetrievalFilter, StageTrace
+from rag.domain.entities import Answer, Citation, QueryLog, RetrievalFilter, StageTrace
 from rag.domain.interfaces import QueryLogRepository
 from rag.generation.service import GenerationService
+from rag.observability.cache import ResponseCache
+from rag.observability.metrics import Metrics
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +59,22 @@ def _format_sse(event: str, data: Any) -> str:
     return f"event: {event}\ndata: {payload}\n\n"
 
 
+def _record_stage_metrics(metrics: Metrics, trace: list[StageTrace]) -> None:
+    """Record StageTrace latencies into Prometheus stage histograms."""
+    retrieve_ms = 0.0
+    has_retrieve = False
+    for t in trace:
+        if t.stage in ("dense", "sparse", "fused"):
+            retrieve_ms += t.latency_ms
+            has_retrieve = True
+        elif t.stage == "reranked":
+            metrics.record_stage("rerank", t.latency_ms / 1000.0)
+        elif t.stage in ("context", "generate"):
+            metrics.record_stage(t.stage, t.latency_ms / 1000.0)
+    if has_retrieve:
+        metrics.record_stage("retrieve", retrieve_ms / 1000.0)
+
+
 @router.post(
     "",
     response_model=None,
@@ -65,6 +88,8 @@ def query_pipeline(
     request: QueryRequest,
     generation_service: Annotated[GenerationService, Depends(get_generation_service)],
     query_log_repo: Annotated[QueryLogRepository, Depends(get_query_log_repo)],
+    metrics: Annotated[Metrics | None, Depends(get_metrics)],
+    response_cache: Annotated[ResponseCache | None, Depends(get_response_cache)],
 ) -> QueryResponse | StreamingResponse:
     """Answer a user question with retrieved citations or stream tokens via SSE."""
     retrieval_filter = (
@@ -131,11 +156,30 @@ def query_pipeline(
 
     # Non-streaming path
     started = time.perf_counter()
-    answer = generation_service.answer(
-        question=request.question,
-        k=request.k,
-        filter=retrieval_filter,
-    )
+    cached_hit = False
+    answer: Answer | None = None
+    if response_cache is not None:
+        answer = response_cache.get(request.question, request.k, request.document_ids)
+        if answer is not None:
+            cached_hit = True
+            if metrics is not None:
+                metrics.record_cache_hit()
+        elif metrics is not None:
+            metrics.record_cache_miss()
+
+    if answer is None:
+        answer = generation_service.answer(
+            question=request.question,
+            k=request.k,
+            filter=retrieval_filter,
+        )
+        if metrics is not None:
+            _record_stage_metrics(metrics, answer.trace)
+            if answer.refused:
+                metrics.record_refusal()
+        if response_cache is not None and not answer.refused:
+            response_cache.put(request.question, request.k, request.document_ids, answer)
+
     latency_ms = max(0, int((time.perf_counter() - started) * 1000))
 
     chunk_ids = _extract_retrieved_chunk_ids(answer.trace)
@@ -179,4 +223,5 @@ def query_pipeline(
         refused=answer.refused,
         citations=citations_resp,
         trace=trace_resp,
+        cached=cached_hit,
     )

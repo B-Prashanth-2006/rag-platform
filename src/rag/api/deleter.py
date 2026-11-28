@@ -8,6 +8,8 @@ from pathlib import Path
 
 from rag.domain.errors import DocumentNotFoundError
 from rag.domain.interfaces import DocumentRepository, SparseIndex, VectorStore
+from rag.observability.cache import ResponseCache
+from rag.observability.metrics import Metrics
 
 logger = logging.getLogger(__name__)
 
@@ -21,11 +23,15 @@ class DocumentDeleter:
         vector_store: VectorStore,
         sparse_index: SparseIndex,
         upload_dir: str | Path,
+        metrics: Metrics | None = None,
+        response_cache: ResponseCache | None = None,
     ) -> None:
         self.doc_repo = doc_repo
         self.vector_store = vector_store
         self.sparse_index = sparse_index
         self.upload_dir = Path(upload_dir)
+        self.metrics = metrics
+        self.response_cache = response_cache
 
     def delete(self, document_id: uuid.UUID) -> None:
         """Delete a document and all related vectors, sparse index entries, files, and DB record.
@@ -51,3 +57,7 @@ class DocumentDeleter:
                 logger.warning("Failed to delete document file %s: %s", p, exc)
 
         self.doc_repo.delete(document_id)
+        if self.metrics is not None:
+            self.metrics.set_indexed_chunks(self.vector_store.count())
+        if self.response_cache is not None:
+            self.response_cache.bump_index_version()

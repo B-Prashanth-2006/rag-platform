@@ -116,6 +116,7 @@ class QueryResponse(BaseModel):
     refused: bool
     citations: list[CitationResponse]
     trace: list[StageTraceResponse]
+    cached: bool = False
 
 
 class FeedbackRequest(BaseModel):

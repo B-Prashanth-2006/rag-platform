@@ -12,6 +12,7 @@ from rag.domain.entities import (
     DocumentStatus,
     VectorRecord,
 )
+from rag.domain.errors import ExtractionError
 from rag.domain.interfaces import (
     Chunker,
     ChunkRepository,
@@ -23,6 +24,8 @@ from rag.domain.interfaces import (
 )
 from rag.ingestion.cleaning import clean_document
 from rag.ingestion.registry import ExtractorRegistry
+from rag.observability.cache import ResponseCache
+from rag.observability.metrics import Metrics
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +43,8 @@ class PipelineIndexer:
         embedder: Embedder,
         vector_store: VectorStore,
         sparse_index: SparseIndex,
+        metrics: Metrics | None = None,
+        response_cache: ResponseCache | None = None,
     ) -> None:
         self.doc_repo = doc_repo
         self.job_repo = job_repo
@@ -49,6 +54,8 @@ class PipelineIndexer:
         self.embedder = embedder
         self.vector_store = vector_store
         self.sparse_index = sparse_index
+        self.metrics = metrics
+        self.response_cache = response_cache
 
     def index_document(
         self,
@@ -65,6 +72,8 @@ class PipelineIndexer:
             raw_doc = self.registry.extract(data, filename)
             cleaned_doc = clean_document(raw_doc)
             drafts = self.chunker.chunk(cleaned_doc)
+            if not drafts:
+                raise ExtractionError("Document contains no extractable text.")
 
             chunks: list[Chunk] = []
             for d in drafts:
@@ -100,6 +109,10 @@ class PipelineIndexer:
             finished_at = datetime.now(tz=UTC)
             self.job_repo.mark_succeeded(job_id, finished_at=finished_at)
             self.doc_repo.update_status(document_id, DocumentStatus.READY)
+            if self.metrics is not None and chunks:
+                self.metrics.set_indexed_chunks(self.vector_store.count())
+            if self.response_cache is not None:
+                self.response_cache.bump_index_version()
         except Exception as exc:
             finished_at = datetime.now(tz=UTC)
             logger.exception("Pipeline indexing failed for document %s: %s", document_id, exc)
@@ -109,5 +122,6 @@ class PipelineIndexer:
                 self.sparse_index.delete_document(document_id)
             with contextlib.suppress(Exception):
                 self.chunk_repo.delete_by_document(document_id)
-            self.job_repo.mark_failed(job_id, error=str(exc), finished_at=finished_at)
+            short_error = (str(exc).strip() or type(exc).__name__)[:300]
+            self.job_repo.mark_failed(job_id, error=short_error, finished_at=finished_at)
             self.doc_repo.update_status(document_id, DocumentStatus.FAILED)

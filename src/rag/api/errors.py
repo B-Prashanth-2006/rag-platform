@@ -78,6 +78,9 @@ def _build_error_response(
     headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     request_id = _get_request_id(request)
+    metrics = getattr(request.app.state, "metrics", None)
+    if metrics is not None and hasattr(metrics, "record_error"):
+        metrics.record_error(code)
     response_headers = dict(headers or {})
     response_headers["X-Request-ID"] = request_id
     body = {

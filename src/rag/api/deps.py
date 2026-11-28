@@ -38,6 +38,8 @@ from rag.generation.context import ContextBuilder
 from rag.generation.service import GenerationService
 from rag.ingestion.registry import ExtractorRegistry
 from rag.ingestion.service import IngestionService
+from rag.observability.cache import ResponseCache
+from rag.observability.metrics import Metrics
 from rag.retrieval.pipeline import build_retriever
 
 
@@ -142,6 +144,16 @@ def get_extractor_registry(request: Request) -> ExtractorRegistry:
     return ExtractorRegistry()
 
 
+def get_metrics(request: Request) -> Metrics | None:
+    """Provide application-scoped Metrics from app state if configured."""
+    return cast(Metrics | None, getattr(request.app.state, "metrics", None))
+
+
+def get_response_cache(request: Request) -> ResponseCache | None:
+    """Provide application-scoped ResponseCache from app state if configured."""
+    return cast(ResponseCache | None, getattr(request.app.state, "response_cache", None))
+
+
 def get_ingestion_service(
     doc_repo: Annotated[DocumentRepository, Depends(get_document_repo)],
     job_repo: Annotated[JobRepository, Depends(get_job_repo)],
@@ -156,6 +168,8 @@ def get_document_deleter(
     doc_repo: Annotated[DocumentRepository, Depends(get_document_repo)],
     vector_store: Annotated[VectorStore, Depends(get_vector_store)],
     sparse_index: Annotated[SparseIndex, Depends(get_sparse_index)],
+    metrics: Annotated[Metrics | None, Depends(get_metrics)],
+    response_cache: Annotated[ResponseCache | None, Depends(get_response_cache)],
 ) -> DocumentDeleter:
     """Provide DocumentDeleter for deleting documents and their artifacts."""
     settings = get_app_settings(request)
@@ -164,6 +178,8 @@ def get_document_deleter(
         vector_store=vector_store,
         sparse_index=sparse_index,
         upload_dir=settings.upload_dir,
+        metrics=metrics,
+        response_cache=response_cache,
     )
 
 
@@ -176,6 +192,8 @@ def get_pipeline_indexer(
     embedder: Annotated[Embedder, Depends(get_embedder)],
     vector_store: Annotated[VectorStore, Depends(get_vector_store)],
     sparse_index: Annotated[SparseIndex, Depends(get_sparse_index)],
+    metrics: Annotated[Metrics | None, Depends(get_metrics)],
+    response_cache: Annotated[ResponseCache | None, Depends(get_response_cache)],
 ) -> PipelineIndexer:
     """Provide PipelineIndexer for background document ingestion & indexing."""
     return PipelineIndexer(
@@ -187,6 +205,8 @@ def get_pipeline_indexer(
         embedder=embedder,
         vector_store=vector_store,
         sparse_index=sparse_index,
+        metrics=metrics,
+        response_cache=response_cache,
     )
 
 
