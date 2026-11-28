@@ -1,7 +1,9 @@
 """Application configuration using pydantic-settings."""
 
 from functools import lru_cache
+from typing import Self
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -75,6 +77,21 @@ class Settings(BaseSettings):
     metrics_public: bool = False
     cache_ttl_s: float = 300.0
     cache_max_entries: int = 256
+    # Startup rebuild batch size
+    startup_rebuild_batch_size: int = 500
+
+    @model_validator(mode="after")
+    def validate_production_api_key(self) -> Self:
+        """Reject the default placeholder API key in production environment."""
+        placeholder = "dev-secret-key"
+        if "api_key" in self.model_fields_set and "api_keys" not in self.model_fields_set:
+            self.api_keys = [self.api_key]
+
+        if self.app_env == "prod" and (self.api_key == placeholder or placeholder in self.api_keys):
+            raise ValueError(
+                f"Placeholder API key '{placeholder}' cannot be used in production environment"
+            )
+        return self
 
 
 @lru_cache
