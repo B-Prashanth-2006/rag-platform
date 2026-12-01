@@ -19,3 +19,4 @@ trigger: always_on
 - Before finishing any task, run `uv run ruff format .` first, then the exact CI sequence: uv run ruff check . && uv run ruff format --check . && uv run mypy src tests && uv run pytest. Show the full output. Never claim checks passed without running them.
 - When editing pyproject.toml, add to existing config; never replace or remove existing entries without asking.
 - Unit tests must pass with no database, network or Docker running. Only tests under tests/integration may use Postgres, via testcontainers.
+- Before finishing, run the tests with an empty Hugging Face cache (HF_HOME=/tmp/empty_hf). Tests must never load real models unless they skip cleanly when loading fails.
