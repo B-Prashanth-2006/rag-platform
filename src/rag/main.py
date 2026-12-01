@@ -22,7 +22,6 @@ from rag.api.routes.documents import router as documents_router
 from rag.api.routes.feedback import router as feedback_router
 from rag.api.routes.jobs import router as jobs_router
 from rag.api.routes.query import router as query_router
-from rag.chunking.factory import ChunkerFactory
 from rag.config import Settings, get_settings
 from rag.domain.entities import Chunk, DocumentStatus
 from rag.domain.interfaces import ChunkRepository, DocumentRepository
@@ -201,8 +200,6 @@ def create_app(
             )
         if not hasattr(app.state, "llm"):
             app.state.llm = LLMFactory.create(settings)
-        if not hasattr(app.state, "chunker"):
-            app.state.chunker = ChunkerFactory.create(settings)
         if not hasattr(app.state, "extractor_registry"):
             app.state.extractor_registry = ExtractorRegistry()
 

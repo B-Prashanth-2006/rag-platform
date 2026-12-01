@@ -132,6 +132,7 @@ def test_startup_rebuilds_bm25_from_chunk_source(
         startup_rebuild_batch_size=10,
     )
     app = create_app(settings)
+    app.state.embedder = FakeEmbedder(dimension=16)
     app.state.vector_store = vector_store
     app.dependency_overrides[get_document_repo] = lambda: doc_repo
     app.dependency_overrides[get_chunk_repo] = lambda: chunk_repo
@@ -181,6 +182,7 @@ def test_startup_logs_warning_for_document_missing_from_vector_store(
         vector_index_dir=str(tmp_path / "empty_vs"),
     )
     app = create_app(settings)
+    app.state.embedder = FakeEmbedder(dimension=16)
     app.state.vector_store = empty_vs
     app.dependency_overrides[get_document_repo] = lambda: doc_repo
     app.dependency_overrides[get_chunk_repo] = lambda: chunk_repo
@@ -249,6 +251,7 @@ def test_restart_simulation_preserves_bm25_retrieval(tmp_path: Path) -> None:
         ]
     )
     vs1.persist()
+    app1.state.embedder = FakeEmbedder(dimension=16)
     app1.state.vector_store = vs1
     app1.dependency_overrides[get_document_repo] = lambda: shared_doc_repo
     app1.dependency_overrides[get_chunk_repo] = lambda: shared_chunk_repo
@@ -258,6 +261,7 @@ def test_restart_simulation_preserves_bm25_retrieval(tmp_path: Path) -> None:
 
     # App instance 2: brand-new app instance pointing to the same index_dir and repos
     app2 = create_app(settings)
+    app2.state.embedder = FakeEmbedder(dimension=16)
     app2.dependency_overrides[get_document_repo] = lambda: shared_doc_repo
     app2.dependency_overrides[get_chunk_repo] = lambda: shared_chunk_repo
     app2.dependency_overrides[get_query_log_repo] = lambda: InMemoryQueryLogRepo()
@@ -319,6 +323,7 @@ def test_startup_rebuild_failure_logs_warning_and_app_still_starts(
         vector_index_dir=str(tmp_path / "vs"),
     )
     app = create_app(settings)
+    app.state.embedder = FakeEmbedder(dimension=16)
     # Inject the failing chunk source; it is called before any real DB session is opened
     app.state.chunk_source = _exploding_chunk_source
 

@@ -20,7 +20,7 @@ from rag.api.deps import (
     get_vector_store,
 )
 from rag.chunking.fixed import FixedWindowChunker
-from rag.chunking.tokenizer import HuggingFaceTokenCounter
+from rag.chunking.tokenizer import WhitespaceTokenCounter
 from rag.config import Settings
 from rag.domain.entities import DocumentStatus, JobStatus
 from rag.embeddings.fake import FakeEmbedder
@@ -52,8 +52,11 @@ def test_document_api_lifecycle_with_postgres(
         index_type="flat",
     )
     sparse_index = Bm25Index()
-    tokenizer = HuggingFaceTokenCounter()
+    tokenizer = WhitespaceTokenCounter()
     chunker = FixedWindowChunker(token_counter=tokenizer, chunk_size=100, chunk_overlap=10)
+    app.state.embedder = embedder
+    app.state.token_counter = tokenizer
+    app.state.chunker = chunker
 
     app.dependency_overrides[get_db_session] = _override_db_session
     app.dependency_overrides[get_embedder] = lambda: embedder

@@ -58,4 +58,4 @@ tests/unit/api/, docs/deployment.md
 - No new Python dependencies. Do not change existing Protocols, models or repositories.
 - Do not weaken existing tests. Write tests first for the Python changes.
 - Finish with a summary of design decisions and anything unfinished.
-SPEC_EOF
+SPEC_EOF 

@@ -25,6 +25,7 @@ from rag.api.deps import (
     get_document_repo,
     get_job_repo,
     get_query_log_repo,
+    get_token_counter,
 )
 from rag.chunking.fixed import FixedWindowChunker
 from rag.chunking.tokenizer import WhitespaceTokenCounter
@@ -263,6 +264,8 @@ def app_factory(
             app.state.reranker = None
         if not hasattr(app.state, "llm"):
             app.state.llm = FakeLLM()
+        if not hasattr(app.state, "token_counter"):
+            app.state.token_counter = WhitespaceTokenCounter()
         if not hasattr(app.state, "chunker"):
             app.state.chunker = FixedWindowChunker(
                 token_counter=WhitespaceTokenCounter(),
@@ -280,6 +283,7 @@ def app_factory(
         app.dependency_overrides[get_query_log_repo] = lambda: query_log_repo or fake_query_log_repo
         app.dependency_overrides[get_chunk_lookup] = lambda: chunk_lookup or fake_chunk_lookup
         app.dependency_overrides[get_document_lookup] = lambda: doc_lookup or fake_doc_lookup
+        app.dependency_overrides[get_token_counter] = lambda: app.state.token_counter
         return app
 
     return _create

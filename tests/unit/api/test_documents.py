@@ -23,7 +23,7 @@ from rag.api.deps import (
 )
 from rag.api.indexer import PipelineIndexer
 from rag.chunking.fixed import FixedWindowChunker
-from rag.chunking.tokenizer import HuggingFaceTokenCounter
+from rag.chunking.tokenizer import WhitespaceTokenCounter
 from rag.config import Settings
 from rag.db.repositories.document_counter import InMemoryDocumentCounter
 from rag.domain.entities import Chunk, Document, DocumentStatus, IngestionJob, JobStatus
@@ -141,8 +141,11 @@ def _setup_test_app(tmp_path: Path) -> dict[str, Any]:
     )
     sparse_index = Bm25Index()
     registry = ExtractorRegistry()
-    tokenizer = HuggingFaceTokenCounter()
+    tokenizer = WhitespaceTokenCounter()
     chunker = FixedWindowChunker(token_counter=tokenizer, chunk_size=100, chunk_overlap=10)
+    app.state.embedder = embedder
+    app.state.token_counter = tokenizer
+    app.state.chunker = chunker
 
     indexer = PipelineIndexer(
         doc_repo=doc_repo,

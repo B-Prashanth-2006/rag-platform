@@ -9,6 +9,7 @@ from fastapi import Depends, Request
 
 from rag.api.deleter import DocumentDeleter
 from rag.api.indexer import PipelineIndexer
+from rag.chunking.factory import ChunkerFactory
 from rag.chunking.tokenizer import HuggingFaceTokenCounter
 from rag.config import Settings, get_settings
 from rag.db.repositories.chunk_lookup import SqlChunkLookup
@@ -32,6 +33,7 @@ from rag.domain.interfaces import (
     Reranker,
     Retriever,
     SparseIndex,
+    TokenCounter,
     VectorStore,
 )
 from rag.generation.context import ContextBuilder
@@ -131,9 +133,24 @@ def get_llm(request: Request) -> LLM:
     return request.app.state.llm  # type: ignore[no-any-return]
 
 
+def get_token_counter(request: Request) -> TokenCounter:
+    """Provide application-scoped TokenCounter, creating and caching it lazily."""
+    token_counter = getattr(request.app.state, "token_counter", None)
+    if token_counter is None:
+        settings = get_app_settings(request)
+        token_counter = HuggingFaceTokenCounter(settings.tokenizer_model)
+        request.app.state.token_counter = token_counter
+    return cast(TokenCounter, token_counter)
+
+
 def get_chunker(request: Request) -> Chunker:
-    """Provide application-scoped Chunker from app state."""
-    return request.app.state.chunker  # type: ignore[no-any-return]
+    """Provide application-scoped Chunker, creating and caching it lazily."""
+    chunker = getattr(request.app.state, "chunker", None)
+    if chunker is None:
+        settings = get_app_settings(request)
+        chunker = ChunkerFactory.create(settings, token_counter=get_token_counter(request))
+        request.app.state.chunker = chunker
+    return cast(Chunker, chunker)
 
 
 def get_extractor_registry(request: Request) -> ExtractorRegistry:
@@ -235,10 +252,10 @@ def get_generation_service(
     retriever: Annotated[Retriever, Depends(get_retriever)],
     llm: Annotated[LLM, Depends(get_llm)],
     document_lookup: Annotated[DocumentLookup, Depends(get_document_lookup)],
+    token_counter: Annotated[TokenCounter, Depends(get_token_counter)],
 ) -> GenerationService:
     """Provide request-scoped GenerationService."""
-    settings: Settings = getattr(request.app.state, "settings", None) or get_settings()
-    token_counter = HuggingFaceTokenCounter(settings.tokenizer_model)
+    settings = get_app_settings(request)
     context_builder = ContextBuilder(
         token_counter=token_counter,
         token_budget=settings.context_token_budget,

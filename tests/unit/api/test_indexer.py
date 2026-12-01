@@ -9,7 +9,7 @@ from typing import Any
 
 from rag.api.indexer import PipelineIndexer
 from rag.chunking.fixed import FixedWindowChunker
-from rag.chunking.tokenizer import HuggingFaceTokenCounter
+from rag.chunking.tokenizer import WhitespaceTokenCounter
 from rag.domain.entities import (
     Chunk,
     Document,
@@ -113,7 +113,7 @@ def _setup_indexer(tmp_path: Path) -> dict[str, Any]:
     )
     sparse_index = Bm25Index()
     registry = ExtractorRegistry()
-    token_counter = HuggingFaceTokenCounter()
+    token_counter = WhitespaceTokenCounter()
     chunker = FixedWindowChunker(token_counter=token_counter, chunk_size=100, chunk_overlap=10)
     embedder = FakeEmbedder(dimension=16)
 

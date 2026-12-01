@@ -19,10 +19,11 @@ from rag.api.deps import (
     get_embedder,
     get_llm,
     get_sparse_index,
+    get_token_counter,
     get_vector_store,
 )
 from rag.chunking.fixed import FixedWindowChunker
-from rag.chunking.tokenizer import HuggingFaceTokenCounter
+from rag.chunking.tokenizer import WhitespaceTokenCounter
 from rag.config import Settings
 from rag.db.models import QueryLogOrm
 from rag.domain.entities import JobStatus
@@ -56,15 +57,21 @@ def test_upload_then_query_integration(
         index_type="flat",
     )
     sparse_index = Bm25Index()
-    tokenizer = HuggingFaceTokenCounter()
+    tokenizer = WhitespaceTokenCounter()
     chunker = FixedWindowChunker(token_counter=tokenizer, chunk_size=100, chunk_overlap=10)
     llm = FakeLLM(responses=["According to [1], Apple Silicon is ARM based."])
+
+    app.state.embedder = embedder
+    app.state.token_counter = tokenizer
+    app.state.chunker = chunker
+    app.state.llm = llm
 
     app.dependency_overrides[get_db_session] = _override_db_session
     app.dependency_overrides[get_embedder] = lambda: embedder
     app.dependency_overrides[get_vector_store] = lambda: vector_store
     app.dependency_overrides[get_sparse_index] = lambda: sparse_index
     app.dependency_overrides[get_chunker] = lambda: chunker
+    app.dependency_overrides[get_token_counter] = lambda: tokenizer
     app.dependency_overrides[get_llm] = lambda: llm
 
     client = TestClient(app)
