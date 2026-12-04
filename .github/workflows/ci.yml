@@ -36,3 +36,38 @@ jobs:
       - name: Run Pytest
         run: uv run pytest
 
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          push: false
+          load: true
+          tags: rag-platform-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Verify non-root container user
+        run: |
+          configured_user="$(docker inspect --format '{{.Config.User}}' rag-platform-api:ci)"
+          echo "Configured image user: '${configured_user}'"
+          if [ -z "${configured_user}" ] || [ "${configured_user}" = "0" ] || [ "${configured_user}" = "root" ]; then
+            echo "ERROR: Image must not run as root"
+            exit 1
+          fi
+          runtime_uid="$(docker run --rm --entrypoint id rag-platform-api:ci -u)"
+          echo "Runtime UID: '${runtime_uid}'"
+          if [ "${runtime_uid}" = "0" ]; then
+            echo "ERROR: Container runtime UID is 0 (root)"
+            exit 1
+          fi
+

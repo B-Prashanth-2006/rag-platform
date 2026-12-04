@@ -5,6 +5,8 @@ from sqlalchemy.orm import DeclarativeBase
 
 from rag.db.base import Base
 from rag.db.models import ChunkOrm, DocumentOrm, IngestionJobOrm, QueryLogOrm
+from rag.db.types import DOCUMENT_STATUS_ENUM, JOB_STATUS_ENUM
+from rag.domain.entities import DocumentStatus, JobStatus
 
 
 def test_base_is_declarative_base() -> None:
@@ -106,3 +108,9 @@ def test_query_log_retrieved_chunk_ids_is_array() -> None:
     table = Base.metadata.tables["query_logs"]
     col = table.c["retrieved_chunk_ids"]
     assert isinstance(col.type, ARRAY)
+
+
+def test_enum_types_use_lowercase_values() -> None:
+    """ORM enum types must persist lowercase .value labels matching Alembic migrations."""
+    assert DOCUMENT_STATUS_ENUM.enums == [status.value for status in DocumentStatus]
+    assert JOB_STATUS_ENUM.enums == [status.value for status in JobStatus]

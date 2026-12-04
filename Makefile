@@ -1,4 +1,4 @@
-.PHONY: install lint format typecheck test up down migrate migrate-down migrate-history eval eval-ablation eval-calibrate eval-check build-eval-dataset
+.PHONY: install lint format typecheck test build up down logs smoke clean migrate migrate-down migrate-history eval eval-ablation eval-calibrate eval-check build-eval-dataset
 
 install:
 	uv sync --all-groups
@@ -17,11 +17,27 @@ typecheck:
 test:
 	uv run pytest
 
+# ── Docker & deployment ────────────────────────────────────────────────────────
+
+build:
+	docker compose build
+
 up:
-	docker compose up -d --build
+	docker compose up -d --build --wait --wait-timeout 300
+	@echo "API is healthy at http://localhost:8000"
 
 down:
 	docker compose down
+
+logs:
+	docker compose logs -f
+
+smoke:
+	uv run python scripts/smoke.py
+
+clean:
+	@echo "WARNING: Stopping stack and deleting all persistent Docker volumes (Postgres, uploads, indexes, HF cache)..."
+	docker compose down -v
 
 # ── Alembic helpers ────────────────────────────────────────────────────────────
 
