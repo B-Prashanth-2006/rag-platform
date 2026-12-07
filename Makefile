@@ -1,4 +1,4 @@
-.PHONY: install lint format typecheck test build up down logs smoke clean migrate migrate-down migrate-history eval eval-ablation eval-calibrate eval-check build-eval-dataset
+.PHONY: install lint format typecheck test ui build up down logs smoke clean migrate migrate-down migrate-history eval eval-ablation eval-calibrate eval-check build-eval-dataset
 
 install:
 	uv sync --all-groups
@@ -16,6 +16,9 @@ typecheck:
 
 test:
 	uv run pytest
+
+ui:
+	uv run --extra ui streamlit run ui/app.py
 
 # ── Docker & deployment ────────────────────────────────────────────────────────
 
